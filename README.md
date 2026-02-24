@@ -6,6 +6,9 @@ This project is a **multi-tenant Power BI embedding platform** built for ISVs (I
 
 The core idea is **Service Principal Profiles** — Microsoft's recommended pattern for scaling Power BI embedding beyond the 1,000 service principal limit. Instead of registering a separate Azure AD app per customer, one service principal can own thousands of profiles. Each profile acts as a distinct identity in Power BI, owning its own workspaces and reports with full isolation from other customers.
 
+<img width="1038" height="566" alt="image" src="https://github.com/user-attachments/assets/5ca49e3f-ef5a-4d74-afb2-9a3729ea248f" />
+
+
 ### Tech Stack
 
 | Layer | Technology |
