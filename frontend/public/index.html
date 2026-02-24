@@ -1,0 +1,471 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PBI Multi-Tenant  Tenants</title>
+    <style>
+        :root {
+            --bg: #F5F5F7;
+            --surface: #FFFFFF;
+            --text-primary: #1D1D1F;
+            --text-secondary: #6E6E73;
+            --text-tertiary: #86868B;
+            --accent: #0071E3;
+            --accent-hover: #0077ED;
+            --accent-light: rgba(0,113,227,0.08);
+            --danger: #FF3B30;
+            --danger-light: rgba(255,59,48,0.08);
+            --success: #30D158;
+            --success-light: rgba(48,209,88,0.1);
+            --warning: #FF9F0A;
+            --warning-light: rgba(255,159,10,0.12);
+            --border: rgba(0,0,0,0.08);
+            --border-strong: rgba(0,0,0,0.14);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 20px rgba(0,0,0,0.08),0 1px 4px rgba(0,0,0,0.04);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /*  Nav bar  */
+        .navbar {
+            position: sticky; top: 0; z-index: 100;
+            height: 52px;
+            background: rgba(245,245,247,0.82);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 0 2.5rem;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 0.55rem;
+            font-size: 0.9rem; font-weight: 600;
+            color: var(--text-primary); text-decoration: none;
+        }
+        .nav-brand .brand-icon {
+            width: 22px; height: 22px;
+            background: var(--accent); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .nav-brand .brand-icon svg { color: #fff; }
+        .nav-links { display: flex; gap: 0.2rem; }
+        .nav-links a {
+            font-size: 0.875rem; color: var(--text-secondary);
+            text-decoration: none; padding: 0.38rem 0.85rem;
+            border-radius: 6px;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+        .nav-links a:hover { color: var(--text-primary); background: rgba(0,0,0,0.05); }
+        .nav-links a.active { color: var(--accent); background: var(--accent-light); font-weight: 500; }
+
+        /*  Page wrapper  */
+        .page { max-width: 1100px; margin: 0 auto; padding: 3.5rem 2.5rem 6rem; }
+
+        /*  Hero  */
+        .hero { margin-bottom: 3rem; }
+        .hero-eyebrow {
+            font-size: 0.78rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.1em;
+            color: var(--accent); margin-bottom: 0.6rem;
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 3.5vw, 2.75rem);
+            font-weight: 700; letter-spacing: -0.025em; line-height: 1.1;
+            color: var(--text-primary); margin-bottom: 0.65rem;
+        }
+        .hero p {
+            font-size: 1.05rem; color: var(--text-secondary);
+            line-height: 1.55; max-width: 480px;
+        }
+
+        /*  Stats  */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1rem; margin-bottom: 2.5rem;
+        }
+        .stat-card {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            padding: 1.5rem 1.75rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+        }
+        .stat-value {
+            font-size: 2.25rem; font-weight: 700;
+            letter-spacing: -0.03em; line-height: 1;
+            color: var(--text-primary);
+        }
+        .stat-label {
+            font-size: 0.8rem; color: var(--text-tertiary);
+            font-weight: 500; margin-top: 0.4rem;
+        }
+
+        /*  Alert  */
+        .alert {
+            display: none; align-items: center; gap: 0.6rem;
+            padding: 0.875rem 1.125rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem; font-weight: 500;
+            margin-bottom: 1.25rem;
+        }
+        .alert-error  { background: var(--danger-light);  color: var(--danger);  border: 1px solid rgba(255,59,48,0.2); }
+        .alert-success { background: var(--success-light); color: #177a3a; border: 1px solid rgba(48,209,88,0.25); }
+
+        /*  Toolbar  */
+        .toolbar {
+            display: flex; justify-content: flex-end;
+            align-items: center; margin-bottom: 1.25rem;
+        }
+
+        /*  Card  */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 1.25rem 1.75rem;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .card-header h2 { font-size: 1.05rem; font-weight: 600; }
+        .count-pill {
+            font-size: 0.75rem; font-weight: 600;
+            background: var(--accent-light); color: var(--accent);
+            padding: 0.2rem 0.65rem; border-radius: 20px;
+        }
+
+        /*  Table  */
+        table { width: 100%; border-collapse: collapse; }
+        thead tr { background: #FAFAFA; }
+        th {
+            padding: 0.7rem 1.5rem;
+            text-align: left; font-size: 0.72rem;
+            font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.07em; color: var(--text-tertiary);
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 1rem 1.5rem;
+            font-size: 0.875rem; color: var(--text-primary);
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background 0.12s ease; }
+        tbody tr:hover { background: #FAFAFA; }
+
+        .tenant-cell { display: flex; align-items: center; gap: 0.7rem; }
+        .tenant-avatar {
+            width: 34px; height: 34px; flex-shrink: 0;
+            background: var(--accent-light); color: var(--accent);
+            border-radius: 9px; display: flex;
+            align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.78rem; letter-spacing: 0.02em;
+        }
+        .tenant-name { font-weight: 600; }
+        .mono {
+            font-family: "SF Mono","Fira Code","Cascadia Code",monospace;
+            font-size: 0.775rem; color: var(--text-secondary);
+            background: #F5F5F7; padding: 0.18rem 0.5rem;
+            border-radius: 5px;
+        }
+        .date-text { font-size: 0.84rem; color: var(--text-secondary); }
+
+        /*  Badges  */
+        .badge {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.28rem 0.7rem; border-radius: 20px;
+            font-size: 0.76rem; font-weight: 600;
+        }
+        .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .badge-ready   { background: var(--success-light); color: #177a3a; }
+        .badge-ready   .badge-dot { background: var(--success); }
+        .badge-pending { background: var(--warning-light);  color: #7a4f0a; }
+        .badge-pending .badge-dot { background: var(--warning); }
+
+        /*  Buttons  */
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.48rem 1rem;
+            border: 1px solid transparent; border-radius: var(--radius-sm);
+            cursor: pointer; font-size: 0.84rem; font-weight: 500;
+            font-family: var(--font); text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.18s cubic-bezier(0.25,0.46,0.45,0.94);
+        }
+        .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .btn-primary:hover {
+            background: var(--accent-hover); border-color: var(--accent-hover);
+            box-shadow: 0 2px 12px rgba(0,113,227,0.28);
+            transform: translateY(-1px);
+        }
+        .btn-ghost { background: transparent; color: var(--accent); border-color: rgba(0,113,227,0.3); }
+        .btn-ghost:hover { background: var(--accent-light); border-color: var(--accent); }
+        .btn-danger { background: transparent; color: var(--danger); border-color: rgba(255,59,48,0.25); }
+        .btn-danger:hover { background: var(--danger-light); border-color: var(--danger); }
+        .actions { display: flex; gap: 0.4rem; align-items: center; }
+
+        /*  Loading  */
+        .loading { display: none; padding: 4rem 2rem; text-align: center; }
+        .spinner {
+            width: 34px; height: 34px;
+            border: 3px solid var(--border-strong);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.75s cubic-bezier(0.5,0,0.5,1) infinite;
+            margin: 0 auto 1rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading p { font-size: 0.875rem; color: var(--text-secondary); }
+
+        /*  Empty state  */
+        .empty-state { padding: 5rem 2rem; text-align: center; }
+        .empty-icon {
+            width: 60px; height: 60px;
+            background: var(--accent-light); border-radius: var(--radius-md);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1.5rem;
+            color: var(--accent);
+        }
+        .empty-state h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.4rem; }
+        .empty-state p { font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="nav-brand" href="index.html">
+        <span class="brand-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+        </span>
+        PBI Multi-Tenant
+    </a>
+    <div class="nav-links">
+        <a href="index.html" class="active">Tenants</a>
+        <a href="onboard.html">Onboard</a>
+    </div>
+</nav>
+
+<div class="page">
+
+    <div class="hero">
+        <div class="hero-eyebrow">Dashboard</div>
+        <h1>Tenant Management</h1>
+        <p>Manage Power BI workspaces and reports for each onboarded customer organisation.</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-value" id="tenantCount"></div>
+            <div class="stat-label">Onboarded Tenants</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="profileCount"></div>
+            <div class="stat-label">Service Principal Profiles</div>
+        </div>
+    </div>
+
+    <div id="alert" class="alert"></div>
+
+    <div class="toolbar">
+        <a href="onboard.html" class="btn btn-primary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            New Tenant
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>Onboarded Tenants</h2>
+            <span class="count-pill" id="tenantPill">Loading</span>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Fetching tenants</p>
+        </div>
+
+        <div id="emptyState" class="empty-state" style="display:none;">
+            <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
+                </svg>
+            </div>
+            <h3>No tenants yet</h3>
+            <p>Get started by onboarding your first customer organisation.</p>
+            <a href="onboard.html" class="btn btn-primary">Onboard First Tenant</a>
+        </div>
+
+        <table id="tenantsTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Tenant</th>
+                    <th>Workspace ID</th>
+                    <th>Report Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tenantsBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        loadTenants();
+        loadStats();
+    });
+
+    async function loadStats() {
+        try {
+            const [tenants, profiles] = await Promise.all([
+                fetch('/api/tenants').then(r => r.json()),
+                fetch('/api/profiles').then(r => r.json())
+            ]);
+            document.getElementById('tenantCount').textContent = tenants.length;
+            document.getElementById('profileCount').textContent = profiles.length;
+        } catch (err) {
+            console.error('Failed to load stats:', err);
+        }
+    }
+
+    async function loadTenants() {
+        const loading    = document.getElementById('loading');
+        const emptyState = document.getElementById('emptyState');
+        const table      = document.getElementById('tenantsTable');
+        const tbody      = document.getElementById('tenantsBody');
+        const pill       = document.getElementById('tenantPill');
+
+        loading.style.display = 'block';
+        table.style.display = 'none';
+        emptyState.style.display = 'none';
+
+        try {
+            const response = await fetch('/api/tenants');
+            if (!response.ok) throw new Error('Failed to fetch tenants');
+            const tenants = await response.json();
+
+            loading.style.display = 'none';
+            pill.textContent = tenants.length + (tenants.length === 1 ? ' tenant' : ' tenants');
+
+            if (tenants.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            table.style.display = 'table';
+            tbody.innerHTML = tenants.map(tenant => {
+                const initials = tenant.tenant_name
+                    .split(/[\s\-_]+/).map(w => w[0]).join('').toUpperCase().substring(0, 2);
+                return `
+                <tr>
+                    <td>
+                        <div class="tenant-cell">
+                            <div class="tenant-avatar">${escapeHtml(initials)}</div>
+                            <span class="tenant-name">${escapeHtml(tenant.tenant_name)}</span>
+                        </div>
+                    </td>
+                    <td>
+                        ${tenant.workspace_id
+                            ? `<span class="mono">${tenant.workspace_id.substring(0,8)}</span>`
+                            : `<span style="color:var(--text-tertiary)"></span>`}
+                    </td>
+                    <td>
+                        <span class="badge ${tenant.report_id ? 'badge-ready' : 'badge-pending'}">
+                            <span class="badge-dot"></span>
+                            ${tenant.report_id ? 'Ready' : 'No Report'}
+                        </span>
+                    </td>
+                    <td class="date-text">${formatDate(tenant.created_at)}</td>
+                    <td>
+                        <div class="actions">
+                            ${tenant.report_id ? `
+                                <a href="https://app.powerbi.com/groups/${tenant.workspace_id}/reports/${tenant.report_id}"
+                                   target="_blank" class="btn btn-primary">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    View Report
+                                </a>
+                            ` : `
+                                <button class="btn btn-ghost"
+                                        onclick="syncReport('${escapeHtml(tenant.tenant_name)}')">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                                    Sync Report
+                                </button>
+                            `}
+                            <button class="btn btn-danger"
+                                    onclick="deleteTenant('${escapeHtml(tenant.tenant_name)}')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+        } catch (err) {
+            loading.style.display = 'none';
+            showAlert('Failed to load tenants: ' + err.message, 'error');
+        }
+    }
+
+    async function syncReport(tenantName) {
+        try {
+            const response = await fetch(`/api/tenants/${encodeURIComponent(tenantName)}/sync-report`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || 'Failed to sync report');
+            showAlert(`Report synced: "${data.report_name}"`, 'success');
+            loadTenants();
+            loadStats();
+        } catch (err) {
+            showAlert('Sync failed: ' + err.message, 'error');
+        }
+    }
+
+    async function deleteTenant(tenantName) {
+        if (!confirm(`Delete tenant "${tenantName}"?\n\nThis will also remove the workspace and profile from Power BI.`)) return;
+        try {
+            const response = await fetch(`/api/tenants/${encodeURIComponent(tenantName)}`, { method: 'DELETE' });
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to delete tenant');
+            }
+            showAlert(`Tenant "${tenantName}" deleted successfully`, 'success');
+            loadTenants();
+            loadStats();
+        } catch (err) {
+            showAlert('Failed to delete tenant: ' + err.message, 'error');
+        }
+    }
+</script>
+</body>
+</html>

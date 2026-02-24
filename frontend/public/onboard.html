@@ -1,0 +1,433 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PBI Multi-Tenant  Onboard Tenant</title>
+    <style>
+        :root {
+            --bg: #F5F5F7;
+            --surface: #FFFFFF;
+            --text-primary: #1D1D1F;
+            --text-secondary: #6E6E73;
+            --text-tertiary: #86868B;
+            --accent: #0071E3;
+            --accent-hover: #0077ED;
+            --accent-light: rgba(0,113,227,0.08);
+            --danger: #FF3B30;
+            --danger-light: rgba(255,59,48,0.08);
+            --success: #30D158;
+            --success-light: rgba(48,209,88,0.1);
+            --border: rgba(0,0,0,0.08);
+            --border-strong: rgba(0,0,0,0.14);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 20px rgba(0,0,0,0.08),0 1px 4px rgba(0,0,0,0.04);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /*  Nav bar  */
+        .navbar {
+            position: sticky; top: 0; z-index: 100;
+            height: 52px;
+            background: rgba(245,245,247,0.82);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 0 2.5rem;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 0.55rem;
+            font-size: 0.9rem; font-weight: 600;
+            color: var(--text-primary); text-decoration: none;
+        }
+        .nav-brand .brand-icon {
+            width: 22px; height: 22px;
+            background: var(--accent); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .nav-brand .brand-icon svg { color: #fff; }
+        .nav-links { display: flex; gap: 0.2rem; }
+        .nav-links a {
+            font-size: 0.875rem; color: var(--text-secondary);
+            text-decoration: none; padding: 0.38rem 0.85rem;
+            border-radius: 6px;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+        .nav-links a:hover { color: var(--text-primary); background: rgba(0,0,0,0.05); }
+        .nav-links a.active { color: var(--accent); background: var(--accent-light); font-weight: 500; }
+
+        /*  Page  */
+        .page { max-width: 660px; margin: 0 auto; padding: 3.5rem 2rem 6rem; }
+
+        /*  Hero  */
+        .hero { margin-bottom: 2.5rem; }
+        .hero-eyebrow {
+            font-size: 0.78rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.1em;
+            color: var(--accent); margin-bottom: 0.6rem;
+        }
+        .hero h1 {
+            font-size: clamp(1.8rem, 3vw, 2.5rem);
+            font-weight: 700; letter-spacing: -0.025em; line-height: 1.12;
+            color: var(--text-primary); margin-bottom: 0.65rem;
+        }
+        .hero p {
+            font-size: 1rem; color: var(--text-secondary); line-height: 1.55;
+        }
+
+        /*  Alert  */
+        .alert {
+            display: none; align-items: center; gap: 0.6rem;
+            padding: 0.875rem 1.125rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem; font-weight: 500;
+            margin-bottom: 1.25rem;
+        }
+        .alert-error  { background: var(--danger-light);  color: var(--danger);  border: 1px solid rgba(255,59,48,0.2); }
+        .alert-success { background: var(--success-light); color: #177a3a; border: 1px solid rgba(48,209,88,0.25); }
+
+        /*  Steps card  */
+        .steps-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .steps-card-header {
+            display: flex; align-items: center; gap: 0.6rem;
+            margin-bottom: 1.5rem;
+        }
+        .steps-card-header .icon-wrap {
+            width: 34px; height: 34px;
+            background: var(--accent-light); border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent); flex-shrink: 0;
+        }
+        .steps-card-header h3 {
+            font-size: 0.95rem; font-weight: 600; color: var(--text-primary);
+        }
+        .steps-card-header p {
+            font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.1rem;
+        }
+        .steps-list { display: flex; flex-direction: column; gap: 0; }
+        .step-item {
+            display: flex; align-items: flex-start; gap: 1rem;
+            padding: 0.85rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .step-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .step-item:first-child { padding-top: 0; }
+        .step-num {
+            width: 26px; height: 26px; flex-shrink: 0;
+            background: var(--accent-light); color: var(--accent);
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-weight: 700; font-size: 0.75rem;
+        }
+        .step-text h4 { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.2rem; }
+        .step-text p  { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
+
+        /*  Form card  */
+        .form-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .form-card h2 {
+            font-size: 1.15rem; font-weight: 700;
+            margin-bottom: 1.5rem; color: var(--text-primary);
+        }
+        .form-group { margin-bottom: 1.25rem; }
+        label {
+            display: block; font-size: 0.82rem;
+            font-weight: 500; color: var(--text-secondary);
+            margin-bottom: 0.45rem;
+        }
+        input[type="text"] {
+            width: 100%; padding: 0.8rem 1rem;
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            background: var(--surface); color: var(--text-primary);
+            font-size: 0.95rem; font-family: var(--font);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+            outline: none;
+        }
+        input[type="text"]::placeholder { color: var(--text-tertiary); }
+        input[type="text"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,113,227,0.12);
+        }
+        .btn-submit {
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+            width: 100%; padding: 0.85rem 1.5rem;
+            background: var(--accent); color: #fff;
+            border: none; border-radius: var(--radius-sm);
+            cursor: pointer; font-size: 0.95rem; font-weight: 600;
+            font-family: var(--font);
+            transition: all 0.18s cubic-bezier(0.25,0.46,0.45,0.94);
+        }
+        .btn-submit:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 4px 16px rgba(0,113,227,0.3);
+            transform: translateY(-1px);
+        }
+        .btn-submit:disabled {
+            opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none;
+        }
+
+        /*  Next steps card  */
+        .next-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            padding: 1.75rem;
+        }
+        .next-card-header {
+            display: flex; align-items: center; gap: 0.6rem;
+            margin-bottom: 1.25rem;
+        }
+        .next-card-header .icon-wrap {
+            width: 34px; height: 34px;
+            background: rgba(48,209,88,0.1); border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            color: #177a3a; flex-shrink: 0;
+        }
+        .next-card-header h3 { font-size: 0.95rem; font-weight: 600; }
+        .next-list { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.25rem; }
+        .next-list li {
+            display: flex; align-items: flex-start; gap: 0.55rem;
+            font-size: 0.86rem; color: var(--text-secondary); line-height: 1.45;
+        }
+        .next-list li::before {
+            content: "";
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--text-tertiary);
+            flex-shrink: 0; margin-top: 0.45rem;
+        }
+
+        /*  Loading overlay  */
+        .loading-overlay {
+            display: none; position: fixed;
+            inset: 0; background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 200;
+            flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 1.5rem;
+        }
+        .overlay-icon {
+            width: 64px; height: 64px;
+            background: var(--accent-light); border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent);
+        }
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid var(--border-strong);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.75s cubic-bezier(0.5,0,0.5,1) infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .overlay-text { text-align: center; }
+        .overlay-text h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.35rem; }
+        .overlay-text p { font-size: 0.875rem; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="nav-brand" href="index.html">
+        <span class="brand-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+        </span>
+        PBI Multi-Tenant
+    </a>
+    <div class="nav-links">
+        <a href="index.html">Tenants</a>
+        <a href="onboard.html" class="active">Onboard</a>
+    </div>
+</nav>
+
+<div class="page">
+
+    <div class="hero">
+        <div class="hero-eyebrow">Setup</div>
+        <h1>Onboard New Tenant</h1>
+        <p>Provision a dedicated Power BI workspace and service principal profile for a new customer organisation.</p>
+    </div>
+
+    <div id="alert" class="alert"></div>
+
+    <!-- What happens section -->
+    <div class="steps-card">
+        <div class="steps-card-header">
+            <div class="icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+            </div>
+            <div>
+                <h3>What happens during onboarding?</h3>
+                <p>Three automated steps run in sequence</p>
+            </div>
+        </div>
+        <div class="steps-list">
+            <div class="step-item">
+                <div class="step-num">1</div>
+                <div class="step-text">
+                    <h4>Create Service Principal Profile</h4>
+                    <p>A dedicated identity is created in Power BI for this organisation, scoped to their data only.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">2</div>
+                <div class="step-text">
+                    <h4>Provision Workspace</h4>
+                    <p>A Power BI workspace is created under the profile's identity to host reports and datasets.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">3</div>
+                <div class="step-text">
+                    <h4>Store Mapping</h4>
+                    <p>Profile and workspace IDs are persisted so future API calls route to the correct tenant.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="form-card">
+        <h2>Tenant Details</h2>
+        <form id="onboardForm">
+            <div class="form-group">
+                <label for="tenantName">Organisation name</label>
+                <input type="text" id="tenantName" name="tenantName"
+                       placeholder="e.g. Contoso, Acme Corp, Fabrikam"
+                       required autocomplete="off">
+            </div>
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                Onboard Tenant
+            </button>
+        </form>
+    </div>
+
+    <!-- Next steps -->
+    <div class="next-card">
+        <div class="next-card-header">
+            <div class="icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 11 12 14 22 4"/>
+                    <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+                </svg>
+            </div>
+            <h3>Next steps after onboarding</h3>
+        </div>
+        <ul class="next-list">
+            <li>Import a PBIX file into the new workspace</li>
+            <li>Configure dataset parameters for tenant-specific data connections</li>
+            <li>Set datasource credentials via the credentials API</li>
+            <li>Trigger a dataset refresh to populate the report</li>
+            <li>Use <strong>Sync Report</strong> on the Tenants page to link the report</li>
+        </ul>
+    </div>
+
+</div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div class="overlay-text">
+        <h3>Onboarding Tenant</h3>
+        <p id="loadingMessage">Creating service principal profile</p>
+    </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    document.getElementById('onboardForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const tenantName     = document.getElementById('tenantName').value.trim();
+        const submitBtn      = document.getElementById('submitBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingMessage = document.getElementById('loadingMessage');
+
+        if (!tenantName) {
+            showAlert('Please enter an organisation name', 'error');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        loadingOverlay.style.display = 'flex';
+
+        const steps = [
+            'Creating service principal profile',
+            'Provisioning workspace',
+            'Storing tenant mapping'
+        ];
+        let stepIndex = 0;
+        const stepInterval = setInterval(() => {
+            stepIndex = (stepIndex + 1) % steps.length;
+            loadingMessage.textContent = steps[stepIndex];
+        }, 1500);
+
+        try {
+            const response = await fetch('/api/tenants', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tenant_name: tenantName })
+            });
+
+            clearInterval(stepInterval);
+            loadingOverlay.style.display = 'none';
+            submitBtn.disabled = false;
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to onboard tenant');
+            }
+
+            const tenant = await response.json();
+            showAlert(`"${tenant.tenant_name}" onboarded successfully!`, 'success');
+            document.getElementById('tenantName').value = '';
+
+            setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+
+        } catch (err) {
+            clearInterval(stepInterval);
+            loadingOverlay.style.display = 'none';
+            submitBtn.disabled = false;
+            showAlert('Failed to onboard tenant: ' + err.message, 'error');
+        }
+    });
+</script>
+</body>
+</html>

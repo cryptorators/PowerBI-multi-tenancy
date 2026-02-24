@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Report - Power BI Multi-Tenant Demo</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        .header-bar {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .header-bar h1 {
+            font-size: 1.25rem;
+            color: #f5af19;
+        }
+        .header-bar .tenant-info {
+            color: #8892b0;
+        }
+        .header-bar .tenant-name {
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .report-container {
+            width: 100%;
+            height: calc(100vh - 70px);
+            padding: 1rem;
+        }
+        #reportEmbed {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .loading {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #f5af19;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .error-state {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            background: rgba(231, 76, 60, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            text-align: center;
+            padding: 2rem;
+        }
+        .error-state svg {
+            width: 60px;
+            height: 60px;
+            color: #e74c3c;
+            margin-bottom: 1rem;
+        }
+        .error-state h3 {
+            color: #e74c3c;
+            margin-bottom: 0.5rem;
+        }
+        .error-state p {
+            color: #8892b0;
+            max-width: 400px;
+        }
+        .no-report {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            background: rgba(241, 196, 15, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(241, 196, 15, 0.3);
+            text-align: center;
+            padding: 2rem;
+        }
+        .no-report svg {
+            width: 60px;
+            height: 60px;
+            color: #f1c40f;
+            margin-bottom: 1rem;
+        }
+        .no-report h3 {
+            color: #f1c40f;
+            margin-bottom: 0.5rem;
+        }
+        .no-report p {
+            color: #8892b0;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+    </style>
+    <!-- Power BI JavaScript SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/powerbi-client@2.22.0/dist/powerbi.min.js"></script>
+</head>
+<body>
+    <div class="header-bar">
+        <h1>Power BI Report</h1>
+        <div>
+            <span class="tenant-info">Viewing: <span class="tenant-name" id="tenantNameDisplay">-</span></span>
+        </div>
+        <a href="index.html" class="btn btn-secondary">← Back to Tenants</a>
+    </div>
+
+    <div class="report-container">
+        <div id="loadingState" class="loading">
+            <div class="spinner"></div>
+            <p>Loading report...</p>
+        </div>
+
+        <div id="errorState" class="error-state">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <h3>Failed to Load Report</h3>
+            <p id="errorMessage">An error occurred while loading the report.</p>
+        </div>
+
+        <div id="noReportState" class="no-report">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <h3>No Report Available</h3>
+            <p>This tenant's workspace doesn't have a report configured yet. 
+               Import a PBIX file to the workspace in Power BI Service, then return here to view the embedded report.</p>
+        </div>
+
+        <div id="reportEmbed" style="display: none;"></div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Get tenant name from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const tenantName = urlParams.get('tenant');
+
+        document.getElementById('tenantNameDisplay').textContent = tenantName || 'Unknown';
+
+        if (!tenantName) {
+            showError('No tenant specified. Please select a tenant from the list.');
+        } else {
+            loadReport(tenantName);
+        }
+
+        async function loadReport(tenantName) {
+            const loadingState = document.getElementById('loadingState');
+            const errorState = document.getElementById('errorState');
+            const noReportState = document.getElementById('noReportState');
+            const reportContainer = document.getElementById('reportEmbed');
+
+            try {
+                // Get embed token from backend
+                const response = await fetch(`/api/tenants/${encodeURIComponent(tenantName)}/embed-token`);
+                
+                if (response.status === 400) {
+                    // No report configured
+                    loadingState.style.display = 'none';
+                    noReportState.style.display = 'flex';
+                    return;
+                }
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to get embed token');
+                }
+
+                const embedData = await response.json();
+                
+                // Configure embed settings
+                const embedConfig = {
+                    type: 'report',
+                    tokenType: powerbi.models.TokenType.Embed,
+                    accessToken: embedData.embed_token,
+                    embedUrl: embedData.embed_url,
+                    id: embedData.report_id,
+                    permissions: powerbi.models.Permissions.Read,
+                    settings: {
+                        panes: {
+                            filters: { visible: true },
+                            pageNavigation: { visible: true }
+                        },
+                        background: powerbi.models.BackgroundType.Transparent
+                    }
+                };
+
+                // Hide loading, show embed container
+                loadingState.style.display = 'none';
+                reportContainer.style.display = 'block';
+
+                // Embed the report
+                const powerbiService = new powerbi.service.Service(
+                    powerbi.factories.hpmFactory,
+                    powerbi.factories.wpmpFactory,
+                    powerbi.factories.routerFactory
+                );
+
+                const report = powerbiService.embed(reportContainer, embedConfig);
+
+                // Handle errors
+                report.on('error', (event) => {
+                    console.error('Power BI Embed error:', event.detail);
+                    showError('Error rendering report: ' + event.detail.message);
+                });
+
+                // Handle loaded
+                report.on('loaded', () => {
+                    console.log('Report loaded successfully');
+                });
+
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('reportEmbed').style.display = 'none';
+            document.getElementById('noReportState').style.display = 'none';
+            document.getElementById('errorState').style.display = 'flex';
+            document.getElementById('errorMessage').textContent = message;
+        }
+    </script>
+</body>
+</html>
