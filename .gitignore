@@ -9,6 +9,9 @@ ENV/
 env/
 .env
 
+# Database
+*.db
+
 # Node
 node_modules/
 npm-debug.log*
